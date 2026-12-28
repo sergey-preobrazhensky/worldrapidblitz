@@ -1,0 +1,57 @@
+Сицилианская защита|Sicilian Defense
+Английское начало|English Opening
+Испанская партия|Ruy Lopez
+Ферзевый гамбит|Queen's Gambit Declined|Queen's Gambit Accepted|Queen's Gambit|Tarrasch Defense
+Защита Каро — Канн|Caro-Kann Defense
+Староиндийская защита|King's Indian Defense
+Французская защита|French Defense
+Итальянская партия|Italian Game
+Защита Нимцовича|Nimzo-Indian Defense
+Дебют Цукерторта|Zukertort Opening
+Индийская защита|Indian Defense
+Дебют ферзевых пешек|Queen's Pawn Game
+Каталонское начало|Catalan Opening
+Новоиндийская защита|Queen's Indian Defense|Queen's Indian Accelerated
+Староиндийское начало|King's Indian Attack
+Защита Боголюбова|Bogo-Indian Defense
+Дебют четырёх коней|Four Knights Game
+Славянская защита|Slav Defense|Semi-Slav Defense
+Дебют Ларсена|Nimzo-Larsen Attack
+Защита Филидора|Philidor Defense
+Современная защита|Modern Defense
+Голландская защита|Dutch Defense
+Защита Пирца — Уфимцева|Pirc Defense
+Дебют слона|Bishop's Opening
+Русская партия|Petrov's Defense
+Атака Тромповского|Trompowsky Attack
+Шотландская партия|Scotch Game
+Защита Грюнфельда|Grünfeld Defense|Neo-Grünfeld Defense
+Венская партия|Vienna Game
+Система Раппорта — Джобавы|Rapport-Jobava System
+Атака Торре|Torre Attack
+Старая индийская защита|Old Indian Defense
+Защита Бенони|Benoni Defense
+Волжский гамбит|Benko Gambit Accepted|Benko Gambit|Benko Gambit Declined
+Восточноиндийская защита|East Indian Defense
+Английская защита|English Defense
+Дебют Рети|Réti Opening
+Дебют Бёрда|Bird Opening
+Скандинавская защита|Scandinavian Defense
+Защита Алехина|Alekhine Defense
+Дебют Нимцовича|Nimzowitsch Defense
+Дебют Рубинштейна|Rubinstein Opening
+Система Юсупова — Рубинштейна|Yusupov-Rubinstein System
+Защита Святого Георгия|St. George Defense
+Псевдоновоиндийская защита|Pseudo Queen's Indian Defense
+Дебют королевских пешек|King's Pawn Game
+Защита кенгуру|Kangaroo Defense
+Дебют Понциани|Ponziani Opening
+Защита «Крыса»|Rat Defense
+Дебют королевского коня|King's Knight Opening
+Лондонская система|London System
+Защита Горвица|Horwitz Defense
+Дебют трёх коней|Three Knights Opening
+Защита Уэйда|Wade Defense
+Центральный дебют|Center Game
+Венгерское начало|Hungarian Opening
+Не определён|?
