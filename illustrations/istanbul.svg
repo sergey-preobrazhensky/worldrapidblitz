@@ -5,12 +5,14 @@
  <g id="arch" fill="#eac281"><path d="M0 0v-5q2-5 4 0v5Zm9 0v-5q2-5 4 0v5Zm9 0v-5q2-5 4 0v5Z"/></g>
  <pattern id="cables" width="10" height="80" patternUnits="userSpaceOnUse"><path stroke="#638598" d="M0 0v80"/></pattern>
  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe2a2"/><stop offset="1" stop-color="#e5a954"/></linearGradient>
-</defs>
-<g transform="translate(337 -9) scale(.78)" opacity=".88" fill="url(#gold)" stroke="#112337" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+ <g id="knight" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
  <path d="M102 193Q99 159 155 129L179 96 135 123 104 110 97 90 145 45 145 18 172 35Q239 25 260 118L271 193H235Q235 61 181 51Q224 83 218 193Z"/>
  <path d="M97 201H273L282 221H87Z"/>
- <path fill="#112337" stroke="none" d="M138 71l21-10-7 12z"/>
+ <path fill="currentColor" stroke="none" d="M138 71l21-10-7 12z"/>
 </g>
+</defs>
+<use href="#knight" transform="translate(415 -9) scale(-.78 .78)" fill="#030609" stroke="#89a9b3" color="#ffda99"/>
+<use href="#knight" transform="translate(337 -9) scale(.78)" opacity=".88" fill="url(#gold)" stroke="#112337" color="#112337"/>
 <path d="M0 130l63-21 9 5 22-9 22 7 42-6 28 13 16-6 43 8 50-15 75 14 26-7 55 4 76-17 46 7 19-6 68 14v51H0Z"/>
 <g fill="#19354b">
 <use href="#spire" x="167" y="145"/><use href="#spire" x="267" y="145"/>
