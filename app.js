@@ -603,6 +603,7 @@ function startAnalytics(){
  trackAction=(action,title)=>send({event:true,path:last+'/'+action,title})
  window.addEventListener('hashchange',page)
  page()
+ send({event:true,path:'site-visit',title:'Site visits'})
  document.head.append(script)
 }
 let trackAction=()=>{}
