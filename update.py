@@ -1,3 +1,4 @@
+from opening_tree import opening_tree
 import bisect,html,json,re,subprocess,zipfile,sys
 from pathlib import Path
 cache=Path('/tmp/wrbc26')
@@ -73,6 +74,7 @@ def opening_family(tag):
 
 def games(ids,n,byid,confirmed=None):
  openings={}
+ lines={}
  links={}
  evaluated=0
  out=[]
@@ -116,6 +118,7 @@ def games(ids,n,byid,confirmed=None):
               move=str(len(moves)//2)+('. ' if winner=='White' else '... ')+last)
     victor.setdefault('mates',[]).append(dict(mate,opponent=defeated['name']))
     defeated.setdefault('matesReceived',[]).append(dict(mate,opponent=victor['name']))
+   lines[d['GameURL']]=moves[:-1][:8]
    family=opening_family(d.get('Opening','?'))
    openings.setdefault(family,[]).append(dict(
     round=int(d['Round'].split('.')[0]),result=d['Result'],url=d['GameURL'],
@@ -142,7 +145,7 @@ def games(ids,n,byid,confirmed=None):
  gap=max(g[6] for g in out)
  upsets=[g for g in wins if g[6]==gap and gap>0]
  print('Missing ratings',sum(not g[7] or not g[8] for g in wins), fastest,upsets)
- return [openings,links,counts,evaluated,sum(map(len,openings.values())),fastest,longest,upsets,fastest_mates]
+ return [opening_tree(openings,lines),openings,links,counts,evaluated,sum(map(len,openings.values())),fastest,longest,upsets,fastest_mates]
 def tournament(i,blitz=False):
  url=['https://s3.chess-results.com/tnr1562611.aspx','https://s2.chess-results.com/tnr1562607.aspx'][i]
  if blitz:url='https://chess-results.com/tnr'+('1562609' if i else '1562612')+'.aspx'
@@ -184,7 +187,7 @@ def tournament(i,blitz=False):
  if blitz:streams=['6IfWO9Z4','at3BwiaH'] if i else ['rsPSCskS']
  confirmed={(j,p['id'],ps[int(m[1])-1]['id']):{'0':'0-1','1':'1-0','½':'1/2-1/2'}[m[2]]
             for p in ps for j,v in enumerate(p['rounds'],1) if (m:=re.fullmatch(r'(\d+)w([10½])',v))}
- openings,links,counts,evaluated,*records=games(streams,n,byid,confirmed if blitz else None)
+ tree,openings,links,counts,evaluated,*records=games(streams,n,byid,confirmed if blitz else None)
  if blitz:
   assert len(ps)==len(ids)==len(byid) and all(p.get('year') for p in ps)
   expected=set(confirmed)
@@ -194,7 +197,7 @@ def tournament(i,blitz=False):
   assert len(actual)==records[0] and all(sum(c[j] for c in counts)>=len(ps)*.4 for j in range(n))
   assert len(expected-actual)<=max(2,len(expected)*.01) and not actual-expected
  streaks=winning_streaks(ps,cross,5+i,n,links)
- return dict(openings=openings,streaks=streaks,counts=counts,evaluated=evaluated,players=ps,n=n,url=url+'?lan=1&art=1',date=re.search('Last update ([^,]+)',s)[1],games=records)
+ return dict(tree=tree,openings=openings,streaks=streaks,counts=counts,evaluated=evaluated,players=ps,n=n,url=url+'?lan=1&art=1',date=re.search('Last update ([^,]+)',s)[1],games=records)
 path=Path('data.js')
 if '--blitz' in sys.argv:
  data=json.loads(path.read_text().removeprefix('const rapid='))

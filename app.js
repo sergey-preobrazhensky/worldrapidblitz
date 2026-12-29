@@ -329,7 +329,7 @@ function bindMetricNavigation(){
   const art=section.querySelector('h2 img')?.getAttribute('src').split('/').pop()
   const short=section.classList.contains('finales')?t('Маты','Mates'):section.classList.contains('openings')?t('Дебюты','Openings'):
    {'gain.svg':t('Прирост рейтинга','Rating gain'),'fast.svg':t('Быстрая победа','Fastest win'),'standings.svg':t('Таблица','Standings'),'streak.svg':t('Серия побед','Win streak'),
-    'escape.svg':name,'missed.svg':name,'prizes.svg':name,'blitz.svg':name}[art]
+    'openings.svg':t('Дерево','Explorer'),'escape.svg':name,'missed.svg':name,'prizes.svg':name,'blitz.svg':name}[art]
   if(!section.closest('.record-grid'))makeCollapsible(section)
   add(section,name,short)
  }
@@ -517,7 +517,7 @@ function show(){
  content=`<div><section><div class="pad"><div class="line"><h2 class="illustrated">${illustration('standings')}${t('Турнирная таблица','Standings')}</h2><span class="muted">${p.length}${t(' игроков',' players')}</span></div>
  <p>${finished?t(`По итогам турнира призы за ${prizes.length} мест делят ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`Based on the final standings, ${p.filter(x=>x.cash).length} players share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`):t(`Если бы турнир завершился сейчас, призы за ${prizes.length} мест разделили бы ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`If the tournament ended now, ${p.filter(x=>x.cash).length} players would share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`)}</p>
  <div class="line controls"><div><button class="on">${t('Топ-4','Top 4')}</button> <button>${t('Призовая зона','Prize places')}</button> <button>${t('Все игроки','All players')}</button></div><input type="search" placeholder="${t(`Найти игрока`,`Find a player`)}" aria-label="${t(`Поиск игрока`,`Search players`)}"></div></div>
- <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th><th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${openingStats(d)}</div>
+ <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th><th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${d.tree?`<section class="pad explorer"><h2 class="illustrated">${illustration('openings')}${t('Дерево дебютов','Opening explorer')}</h2><div class="tree-note">${t('Первые четыре хода. Чем толще стрелка, тем чаще играли этот ход в выбранной линии. Результаты показаны по итогам партий.','First four moves. Thicker arrows indicate more frequent moves in this line. Results show final game outcomes.')}</div><div class="explorer-body" tabindex="0"></div></section>`:''}${openingStats(d)}</div>
  <aside><div class="record-grid">
  ${stat(t('Максимальный прирост рейтинга','Largest rating gain'),'delta',Math.max)}
  ${streakCard(d)}
@@ -539,6 +539,7 @@ function show(){
  if(!d)return
  bindEndings()
  bindOpeningSort()
+ bindExplorer(d)
  bindPlayerGames(d)
  let mode=0
  const input=document.querySelector('.controls input'),buttons=document.querySelectorAll('.controls button')
