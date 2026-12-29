@@ -387,6 +387,27 @@ function bindEndings(){
  }
 }
 const portraits={
+ '13300857':["ManuelPetrosyan23.jpg", "Stefan64", 2023, "3.0"],
+ '13310828':["MariamMkrtchyan23a.jpg", "Stefan64", 2023, "3.0"],
+ '13712802':["https://ratings.fide.com/profile/13712802", "FIDE"],
+ '14187086':["https://ratings.fide.com/profile/14187086", "FIDE"],
+ '14210363':["Umida_Omonova_at_the_46th_FIDE_Chess_Olympiad_%282%29.jpg", "TheBoburshokh", 2026, "4.0", "by"],
+ '14210444':["https://ratings.fide.com/profile/14210444", "FIDE"],
+ '2047640':["https://ratings.fide.com/profile/2047640", "FIDE"],
+ '2093596':["https://ratings.fide.com/profile/2093596", "FIDE"],
+ '21874697':["2021-Jakub-Seemann_%28cropped%29.JPG", "Krzysztof Szeląg", 2021, "4.0"],
+ '26311259':["https://ratings.fide.com/profile/26311259", "FIDE"],
+ '2924056':["https://ratings.fide.com/profile/2924056", "FIDE"],
+ '34588124':["https://www.aa.com.tr/tr/yasam/milli-satrancci-elif-hamlelerini-kadin-buyukusta-hedefiyle-yapiyor/3680395", "Anadolu Ajansı"],
+ '4180917':["https://ratings.fide.com/profile/4180917", "FIDE"],
+ '44505175':["https://ratings.fide.com/profile/44505175", "FIDE"],
+ '44507356':["https://ratings.fide.com/profile/44507356", "FIDE"],
+ '45075204':["https://chessbase.in/news-bites/sarayu-velpula-shines-at-world-rapid-2026", "Michal Walusza / FIDE · ChessBase India"],
+ '46626786':["Pranav_Anand_2019_Karlsruhe.jpg", "GFHund", 2019, "4.0"],
+ '5018471':["https://ratings.fide.com/profile/5018471", "FIDE"],
+ '623539':["https://ratings.fide.com/profile/623539", "FIDE"],
+ '8618020':["https://ratings.fide.com/profile/8618020", "FIDE"],
+
  '3226646':['https://www.instagram.com/p/C1DdACpP2_j/?img_index=3','Instagram'],
  '14100010':['https://worldchess.com/players/vasyl-ivanchuk','World Chess'],
  '34254854':['https://worldchess.com/players/artem-uskov','World Chess'],
@@ -426,7 +447,7 @@ const portraits={
  '4000510':['ElviraBerend.jpg','Stefan64',2010,'3.0']
 }
 function playerImage(x){
- if(portraits[x.id])return `<img class="player-image" src="photos/${x.id}.${['26363542','3226646'].includes(x.id)?'png':'jpg'}" alt="${x.name}">`
+ if(portraits[x.id])return `<img class="player-image" src="photos/${x.id}.${["26363542", "3226646", "13712802", "14187086", "2047640", "2093596", "44507356", "45075204", "623539", "8618020"].includes(x.id)?'png':'jpg'}" alt="${x.name}">`
  const initials=x.name.split(' ').map(part=>part[0]).slice(0,2).join('')
  return `<span class="player-image initials" aria-hidden="true">${initials}</span>`
 }
