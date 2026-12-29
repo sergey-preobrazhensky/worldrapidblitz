@@ -28,6 +28,10 @@ function bindExplorer(d){
  }
  const root=build(d.tree)
  let path=[root],future=[],flip=false,selected=''
+ let order=0, moves=[]
+ const points=c=>c.results[0]+c.results[1]/2
+ const score=c=>points(c)/c.list.length
+ const scores=c=>`<span class="tree-scores"><span>♔ ${pct(points(c),c.list.length)}</span><span>♚ ${pct(c.list.length-points(c),c.list.length)}</span></span>`
  const pct=(n,total)=>Number((100*n/total).toFixed(1)).toLocaleString(english?'en':'ru')+'%'
  const label=t('Белые · Ничья · Чёрные','White · Draw · Black')
  const stats=c=>`<span class="outcomes"><span class="ratios">${c.results.map(n=>'<span>'+pct(n,c.list.length)+'</span>').join('')}</span><span class="bars">${c.results.map(n=>'<i style="flex:'+n+'"></i>').join('')}</span></span>`
@@ -48,7 +52,9 @@ function bindExplorer(d){
    pos[b]=uci[4]?(p==='P'?uci[4].toUpperCase():uci[4]):p
    pos[a]='.'
   }
-  const moves=node.children, count=node.list.length
+  const count=node.list.length
+  moves=node.children.slice()
+  if(order)moves.sort((a,b)=>order*(score(b)-score(a)))
   const cells=Array.from({length:64},(_,i)=>{
    const sq=coord(flip?63-i:i),p=pos[sq],glyph='♚♛♜♝♞♟'['kqrbnp'.indexOf(p.toLowerCase())]
    const active=moves.some(c=>c.uci.startsWith(sq)||c.uci.slice(2,4)===sq)
@@ -70,9 +76,9 @@ function bindExplorer(d){
    <div class="tree-tools">${btn('reset',t('В начало','Reset'),!ply)}${btn('back','←',!ply)}${btn('next','→',!future.length)}${btn('flip',t('Перевернуть','Flip'))}</div></div>
    <div class="tree-panel"><div class="line"><strong>${name}</strong><span class="badge">${moves.length?turn:t('Конец ветки','End of line')}</span></div>
    <div class="tree-path">${ply?path.slice(1).map((c,i)=>btn(i+1,(i%2?'':(1+i/2)+'. ')+c.san+' <small>'+pct(c.list.length,path[i].list.length)+'</small>')).join(''):t('Выберите ход на доске или в таблице','Choose a move on the board or in the table')}</div>
-   <div class="tree-row tree-labels"><span>${t('Ход','Move')}</span><span>${t('Доля','Share')}</span><span>${t('Партий','Games')}</span><span>${label}</span></div>
-   <div class="tree-row tree-total"><b>Σ</b><b>100%</b><b>${count}</b>${stats(node)}</div>
-   <div class="tree-scroll">${moves.map((c,i)=>`<button class="tree-row" data-move="${i}"><b>${c.san}</b><strong>${pct(c.list.length,count)}</strong><span>${c.list.length}</span>${stats(c)}</button>`).join('')||'<p>'+t('Выберите предыдущий ход, чтобы посмотреть другие варианты.','Select an earlier move to explore other lines.')+'</p>'}</div>
+   <div class="tree-row tree-labels"><span>${t('Ход','Move')}</span><span>${t('Доля','Share')}</span><span>${t('Партий','Games')}</span><span>${label}</span><button data-cmd="sort" title="${t('Очки белых и чёрных. Ничья даёт по пол-очка.','White and Black scores. Draws count as half a point each.')}">${t('% очков','Score %')} <b>${order===1?'♔ ↓':order===-1?'♚ ↓':'↕'}</b></button></div>
+   <div class="tree-row tree-total"><b>Σ</b><b>100%</b><b>${count}</b>${stats(node)}${scores(node)}</div>
+   <div class="tree-scroll">${moves.map((c,i)=>`<button class="tree-row" data-move="${i}"><b>${c.san}</b><strong>${pct(c.list.length,count)}</strong><span>${c.list.length}</span>${stats(c)}${scores(c)}</button>`).join('')||'<p>'+t('Выберите предыдущий ход, чтобы посмотреть другие варианты.','Select an earlier move to explore other lines.')+'</p>'}</div>
    ${moves.length&&ended?'<small>'+t('Записей без следующего хода','Records without a next move')+' · '+ended+'</small>':''}
    <details class="tree-games"><summary>${t('Партии на Lichess','Games on Lichess')} · ${count}</summary><div></div></details></div></div>`
   const details=box.querySelector('details')
@@ -87,7 +93,8 @@ function bindExplorer(d){
   })
  }
  function act(cmd){
-  if(cmd==='flip')flip=!flip
+  if(cmd==='sort')order=order===0?1:order===1?-1:0
+  else if(cmd==='flip')flip=!flip
   else if(cmd==='next'){if(future.length)path.push(future.pop())}
   else{
    const to=cmd==='reset'?0:cmd==='back'?Math.max(0,path.length-2):Number(cmd)
@@ -100,7 +107,7 @@ function bindExplorer(d){
   if(!target)return
   const {cmd,move,square}=target.dataset
   if(cmd!==undefined){act(cmd);box.focus({preventScroll:true});return}
-  const options=path.at(-1).children
+  const options=moves
   let choice=options[move]
   if(square){
    const matches=options.filter(c=>c.uci.slice(2,4)===square&&(!selected||c.uci.startsWith(selected)))
