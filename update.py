@@ -86,6 +86,7 @@ def games(ids,n,byid):
   for g in s.split('[Event ')[1:]:
    d=dict(re.findall(r'\[(\w+) "([^"]*)"\]',g))
    if d['Result']=='*':continue
+   if d.get('Termination')=='Unplayed':continue
    rd=int(d['Round'].split('.')[0])
    if rd>n:continue
    # Lichess can publish the same pairing under two different game URLs.
@@ -134,11 +135,13 @@ def games(ids,n,byid):
  upsets=[g for g in wins if g[6]==gap and gap>0]
  print('Missing ratings',sum(not g[7] or not g[8] for g in wins), fastest,upsets)
  return [openings,links,counts,evaluated,len(out),fastest,longest,upsets,fastest_mates]
-def tournament(i):
+def tournament(i,blitz=False):
  url=['https://s3.chess-results.com/tnr1562611.aspx','https://s2.chess-results.com/tnr1562607.aspx'][i]
- def page(a):return fetch(f't{i}{a}',url+f'?lan=1&art={a}&turdet=YES&flag=30&SNode=S0').read_text()
+ if blitz:url='https://chess-results.com/tnr'+('1562609' if i else '1562612')+'.aspx'
+ def page(a):return fetch(('b' if blitz else '')+f't{i}{a}',url+f'?lan=1&art={a}&turdet=YES&flag=30&SNode=S0&zeilen=99999').read_text()
  s=page(1)
  n=int(re.search('(?:Rank after Round |Final Ranking after )(\\d+)',s)[1])
+ if not n:raise ValueError('No completed round')
  ids={r[0]:r[4] for r in rows(page(0))}
  ps=[]
  for r in rows(s):
@@ -146,12 +149,14 @@ def tournament(i):
   ps.append(dict(name=' '.join(name.split(', ')[::-1]),fed=fed,title=title,id=ids[num],card=f"{url}?lan=1&art=9&snr={num}",elo=int(elo),pts=float(pts.replace(',','.'))))
  print(n,len(ps),ps[0])
  byid={p['id']:p for p in ps}
- with zipfile.ZipFile(fetch('r.zip','https://ratings.fide.com/download/rapid_rating_list.zip')) as z:
+ rating=cache/'b.zip'
+ if blitz and not rating.exists():fetch('b.zip','https://ratings.fide.com/download/blitz_rating_list.zip')
+ with zipfile.ZipFile(rating if blitz else fetch('r.zip','https://ratings.fide.com/download/rapid_rating_list.zip')) as z:
   for line in z.open(z.namelist()[0]):
    p=byid.get(line[:15].strip().decode())
    if p is not None:p.update(year=int(line[126:130]),k=int(line[123:125]))
  # Chess-Results player card, missing from December rapid register
- if '3226646' in byid:byid['3226646'].update(year=2002,k=40)
+ if not blitz and '3226646' in byid:byid['3226646'].update(year=2002,k=40)
  cross=list(rows(page(4)))
  assert len(cross)==len(ps)
  for r,p in zip(cross,ps):
@@ -167,10 +172,39 @@ def tournament(i):
    p['changes'][j]=margin*p['k']/100
   if p.get('k'):p['delta']=round(sum(x for x in p['changes'] if x is not None),1)
  print([p for p in ps if not p.get('year')],max(ps,key=lambda p:p.get('delta',0)),ps[:3])
- openings,links,counts,evaluated,*records=games(['wUgQa6Qd','TJVFnFcL'] if i else ['ZgU5O7qM'],n,byid)
+ streams=['wUgQa6Qd','TJVFnFcL'] if i else ['ZgU5O7qM']
+ if blitz:streams=['6IfWO9Z4','at3BwiaH'] if i else ['rsPSCskS']
+ openings,links,counts,evaluated,*records=games(streams,n,byid)
+ if blitz:
+  assert len(ps)==len(ids)==len(byid) and all(p.get('year') for p in ps)
+  expected={(j,p['id'],ps[int(m[1])-1]['id']) for p in ps for j,v in enumerate(p['rounds'],1) if (m:=re.fullmatch(r'(\d+)w[10½]',v))}
+  actual={(g['round'],g['whiteId'],g['blackId']) for family in openings.values() for g in family}
+  print("diff",list(expected-actual)[:5],list(actual-expected)[:5])
+  print('Boards',counts,'missing',len(expected-actual),'extra',len(actual-expected))
+  assert len(actual)==records[0] and all(sum(c[j] for c in counts)>=len(ps)*.4 for j in range(n))
+  assert len(expected-actual)<=max(2,len(expected)*.01) and not actual-expected
  streaks=winning_streaks(ps,cross,5+i,n,links)
  return dict(openings=openings,streaks=streaks,counts=counts,evaluated=evaluated,players=ps,n=n,url=url+'?lan=1&art=1',date=re.search('Last update ([^,]+)',s)[1],games=records)
-data=[tournament(1),tournament(0)]
+path=Path('data.js')
+if '--blitz' in sys.argv:
+ data=json.loads(path.read_text().removeprefix('const rapid='))
+ while len(data)<4:data.append(None)
+ for i in [1,0]:
+  try:
+   new=tournament(i,True)
+   old=data[3-i]
+   if old:
+    assert new['n']>=old['n']
+    assert all(sum(a)>=sum(b) for a,b in zip(zip(*new['counts']),zip(*old['counts'])))
+   data[3-i]=new
+  except Exception:
+   import traceback
+   traceback.print_exc()
+   continue
+  path.write_text('const rapid='+json.dumps(data,ensure_ascii=False))
+ print('Blitz rounds', [x and x['n'] for x in data[2:]])
+ sys.exit()
+data=[tournament(1),tournament(0)]+json.loads(path.read_text().removeprefix('const rapid='))[2:]
 if data[0]['n']==12:
  boards={}
  for rid in ['QPqdheug','1ZIhM5nO']:

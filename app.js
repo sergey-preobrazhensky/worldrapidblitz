@@ -452,10 +452,10 @@ function show(){
  const i=Math.max(0,keys.indexOf(location.hash.slice(1))),w=i%2,b=i>1,d=rapid[i],total=[13,11,19,15][i]
  const prizes=(w?[40,...(b?[25,15,15,12,9.5,7.5,5.5,4.25,4.25]:[27,19,14,11,8,6,5,4,4]),...[3,2,1.4,1].flatMap(v=>repeat(5,v))]:[70,50,...(b?[28,28,24,21,18,15,12]:[36,28,23,19,16,13,11]),10,...repeat(7,5),...repeat(8,3),...repeat(10,1.5)]).map(x=>x*1000)
  const fund=prizes.reduce((a,b)=>a+b)
- const url=b?'https://chess-results.com/tnr'+(w?1562612:1562609)+'.aspx?lan=1':d.url
+ const url=!d?'https://chess-results.com/tnr'+(w?1562612:1562609)+'.aspx?lan=1':d.url
  document.querySelector('nav').innerHTML=names.map((n,j)=>`<a class="${j===i?'active':''}" href="#${keys[j]}">${n}</a>`).join('')
  let content=''
- if(b){
+ if(!d){
  content=`<section><div class="pad"><h2 class="illustrated">${illustration('prizes')}${t('Призовые по местам','Prizes by place')}</h2><p>${t('Результаты и статистика игроков появятся после начала турнира и обновления данных.','Results and player statistics will appear after the first tournament update.')}</p></div><table><thead><tr><th>${t('Место','Place')}</th><th>${t('Стадия','Stage')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody>${prizes.map((v,j)=>j===3?'':`<tr><td>${j===2?'3–4':j+1}</td><td>${j<4?t('Плей-офф','Knockout'):t('Швейцарская система','Swiss')}</td><td>${j===2?t('по '+money(v),money(v)+' each'):money(v)}</td></tr>`).join('')}</tbody></table></section><aside><section class="pad"><h2 class="illustrated">${illustration('blitz')}${t('Формат блица','Blitz format')}</h2><p>${total}${t(` туров по швейцарской системе. Четыре лучших игрока выходят в полуфиналы. Проигравшие в полуфиналах делят 3–4-е места и получают бронзовые медали. Матчи состоят из четырёх партий с тай-брейком при равенстве.`,` Swiss rounds. The top four advance to the semifinals. Both losing semifinalists share third place and receive bronze medals. Each match consists of four games, followed by a tiebreak if needed.`)}</p><p>${t('Среди участников, не попавших в плей-офф, призы за места с одинаковым количеством очков делятся поровну.','Players who miss the knockout stage and finish on the same score share their prize money equally.')}</p></section></aside>`
  }else{
  const finished=d.n===total
@@ -506,16 +506,16 @@ function show(){
  ${turnaroundCard(d,true)}
  ${[1,4,2,3].map(k=>game(d.games[k]||[],k-1)).join('')}
  </div>
- ${w?'':endingSection(d)}
+ ${w||b?'':endingSection(d)}
  ${photoCredits(p)}
- <section class="pad"><details><summary>${t('Скачать партии','Download games')} (PGN) · ${d.games[0]}</summary>${(w?['ZgU5O7qM']:['wUgQa6Qd','TJVFnFcL']).map((id,j)=>`<p><a href="https://lichess.org/api/broadcast/${id}.pgn">${w?'Rapid Women':'Rapid Open · '+t('Часть ','Part ')+(j+1)} ↓</a></p>`).join('')}</details></section>
+ <section class="pad"><details><summary>${t('Скачать партии','Download games')} (PGN) · ${d.games[0]}</summary>${(b?(w?['rsPSCskS']:['6IfWO9Z4','at3BwiaH']):w?['ZgU5O7qM']:['wUgQa6Qd','TJVFnFcL']).map((id,j)=>`<p><a href="https://lichess.org/api/broadcast/${id}.pgn">${w?names[i]:names[i]+' · '+t('Часть ','Part ')+(j+1)} ↓</a></p>`).join('')}</details></section>
  <section class="pad"><details><summary>${t('Как считаем показатели','How the statistics work')}</summary><p>${t('Длину партии считаем в полуходах. Для побед над соперниками с более высоким Elo вычитаем стартовый рейтинг победителя из рейтинга соперника и выбираем наибольшую разницу.','Game length is measured in half-moves. For wins against higher-rated opponents, we subtract the winner’s starting Elo from the opponent’s starting Elo and show the largest difference.')}</p><p>${t('Порядок мест взят из Chess-Results. При дележе первого места чемпион определяется на тай-брейке. Размер приза округлён до центов.','Rankings follow Chess-Results. A playoff decides the champion if players tie for first. Prizes are rounded to the nearest cent.')}</p><p>${t('Прирост Elo рассчитан по сыгранным партиям, стартовым рейтингам и коэффициенту K. Год рождения и K взяты из списка FIDE и карточек турнира. Возраст указан на конец 2026 года.','Elo changes use the games played, initial ratings and K-factors. Birth years and K-factors come from FIDE and tournament profiles. Ages are as of the end of 2026.')}</p></details></section></aside>`
  }
- document.querySelector('main').innerHTML=`<div class="summary"><span class="badge">${b?t('Старт 29 декабря','Starts 29 December'):d.n===total?t('Итоги · '+total+' туров','Final · '+total+' rounds'):t('После '+d.n+' из '+total+' туров','After '+d.n+' of '+total+' rounds')}</span><strong>${b?total+t(' туров + плей-офф · 3 + 2',' Swiss rounds + knockout · 3 + 2'):'15 + 10'}</strong><strong>${t(`Призовой фонд ·`,`Prize fund ·`)} ${money(fund)}</strong><span class="muted">${b?t('29–30 декабря 2026','29–30 December 2026'):'Chess-Results · '+d.date}</span></div><div class="metrics">${content}</div><footer>
+ document.querySelector('main').innerHTML=`<div class="summary"><span class="badge">${!d?t('Старт 29 декабря','Starts 29 December'):d.n===total?t('Итоги · '+total+' туров','Final · '+total+' rounds'):t('После '+d.n+' из '+total+' туров','After '+d.n+' of '+total+' rounds')}</span><strong>${b?total+t(' туров + плей-офф · 3 + 2',' Swiss rounds + knockout · 3 + 2'):'15 + 10'}</strong><strong>${t(`Призовой фонд ·`,`Prize fund ·`)} ${money(fund)}</strong><span class="muted">${!d?t('29–30 декабря 2026','29–30 December 2026'):'Chess-Results · '+d.date}</span></div><div class="metrics">${content}</div><footer>
  <p class="disclaimer">${t('Информация на сайте неофициальная. Аналитика основана на регламенте FIDE, турнирных таблицах Chess-Results и базе партий Lichess и может содержать неточности.','This site is unofficial. The analysis is based on FIDE regulations, Chess-Results standings and the Lichess game database. It may contain errors.')} <a href="https://worldrapidandblitz.fide.com/">${t('Официальный сайт чемпионата','Official championship website')} ↗</a></p>
  <a href="${url}">Chess-Results ↗</a><a href="https://handbook.fide.com/files/handbook/wrbc_regulations_2026_${w?'women':'open'}.pdf">${t(`Регламент FIDE`,`FIDE regulations`)} · § 4.4 ↗</a><a href="https://ratings.fide.com/download_lists.phtml">${t(`Рейтинги FIDE`,`FIDE ratings`)} ↗</a></footer>`
  bindMetricNavigation()
- if(b)return
+ if(!d)return
  bindEndings()
  bindOpeningSort()
  bindPlayerGames(d)
