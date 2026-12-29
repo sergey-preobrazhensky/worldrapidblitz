@@ -71,7 +71,7 @@ def opening_family(tag):
    if system in tag:return families[system]
  return families.get(root,root)
 
-def games(ids,n,byid):
+def games(ids,n,byid,confirmed=None):
  openings={}
  links={}
  evaluated=0
@@ -85,12 +85,17 @@ def games(ids,n,byid):
   seen=set()
   for g in s.split('[Event ')[1:]:
    d=dict(re.findall(r'\[(\w+) "([^"]*)"\]',g))
-   if d['Result']=='*':continue
+   incomplete=d['Result']=='*'
+   if incomplete and (not confirmed or not all(k in d for k in ('Round','WhiteFideId','BlackFideId'))):continue
    if d.get('Termination')=='Unplayed':continue
    rd=int(d['Round'].split('.')[0])
    if rd>n:continue
    # Lichess can publish the same pairing under two different game URLs.
    key=(rd,d['WhiteFideId'],d['BlackFideId'])
+   if incomplete:
+    if key not in confirmed:continue
+    d['Result']=confirmed[key]
+    g=re.sub(r'\*\s*$',d['Result'],g)
    if key in seen:continue
    seen.add(key)
    totals[rd-1]+=1
@@ -115,6 +120,9 @@ def games(ids,n,byid):
    openings.setdefault(family,[]).append(dict(
     round=int(d['Round'].split('.')[0]),result=d['Result'],url=d['GameURL'],
     whiteId=d['WhiteFideId'],blackId=d['BlackFideId'],white=byid[d['WhiteFideId']]['name'],black=byid[d['BlackFideId']]['name']))
+   # A confirmed result can be used for openings, but a truncated PGN
+   # cannot establish the length of the game or a turnaround.
+   if incomplete:continue
    evaluated+=record_turnarounds(body,d,byid)
    white,black=[byid.get(d.get(color+'FideId'),{}).get('elo') for color in ('White','Black')]
    gap=0
@@ -134,7 +142,7 @@ def games(ids,n,byid):
  gap=max(g[6] for g in out)
  upsets=[g for g in wins if g[6]==gap and gap>0]
  print('Missing ratings',sum(not g[7] or not g[8] for g in wins), fastest,upsets)
- return [openings,links,counts,evaluated,len(out),fastest,longest,upsets,fastest_mates]
+ return [openings,links,counts,evaluated,sum(map(len,openings.values())),fastest,longest,upsets,fastest_mates]
 def tournament(i,blitz=False):
  url=['https://s3.chess-results.com/tnr1562611.aspx','https://s2.chess-results.com/tnr1562607.aspx'][i]
  if blitz:url='https://chess-results.com/tnr'+('1562609' if i else '1562612')+'.aspx'
@@ -174,10 +182,12 @@ def tournament(i,blitz=False):
  print([p for p in ps if not p.get('year')],max(ps,key=lambda p:p.get('delta',0)),ps[:3])
  streams=['wUgQa6Qd','TJVFnFcL'] if i else ['ZgU5O7qM']
  if blitz:streams=['6IfWO9Z4','at3BwiaH'] if i else ['rsPSCskS']
- openings,links,counts,evaluated,*records=games(streams,n,byid)
+ confirmed={(j,p['id'],ps[int(m[1])-1]['id']):{'0':'0-1','1':'1-0','½':'1/2-1/2'}[m[2]]
+            for p in ps for j,v in enumerate(p['rounds'],1) if (m:=re.fullmatch(r'(\d+)w([10½])',v))}
+ openings,links,counts,evaluated,*records=games(streams,n,byid,confirmed if blitz else None)
  if blitz:
   assert len(ps)==len(ids)==len(byid) and all(p.get('year') for p in ps)
-  expected={(j,p['id'],ps[int(m[1])-1]['id']) for p in ps for j,v in enumerate(p['rounds'],1) if (m:=re.fullmatch(r'(\d+)w[10½]',v))}
+  expected=set(confirmed)
   actual={(g['round'],g['whiteId'],g['blackId']) for family in openings.values() for g in family}
   print("diff",list(expected-actual)[:5],list(actual-expected)[:5])
   print('Boards',counts,'missing',len(expected-actual),'extra',len(actual-expected))
