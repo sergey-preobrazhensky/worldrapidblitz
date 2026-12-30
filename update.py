@@ -94,10 +94,12 @@ def games(ids,n,byid,confirmed=None):
    if rd>n:continue
    # Lichess can publish the same pairing under two different game URLs.
    key=(rd,d['WhiteFideId'],d['BlackFideId'])
-   if incomplete:
-    if key not in confirmed:continue
+   if incomplete and key not in confirmed:continue
+   # The official score can differ from the broadcast even after play ends.
+   if confirmed and key in confirmed and confirmed[key]!=d['Result']:
+    print('Score correction',key,d['Result'],confirmed[key])
     d['Result']=confirmed[key]
-    g=re.sub(r'\*\s*$',d['Result'],g)
+    g=re.sub(r'(?:1-0|0-1|1/2-1/2|\*)\s*$',d['Result'],g)
    if key in seen:continue
    seen.add(key)
    totals[rd-1]+=1
