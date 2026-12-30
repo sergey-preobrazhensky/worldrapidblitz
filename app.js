@@ -387,6 +387,11 @@ function bindEndings(){
  }
 }
 const portraits={
+ '8603820':['https://worldchess.com/players/yangyi-yu','World Chess'],
+ '8608059':['https://worldchess.com/players/jiner-zhu','World Chess'],
+ '8603642':['https://worldchess.com/players/zhongyi-tan','World Chess'],
+ '13523503':['https://openchess.by/news/3529.html','Openchess.by, 2026'],
+ '1513621':['https://tromsosjakk.no/artikler/tromsos-monika-machlik-spiller-vm-i-hurtig-og-lynsjakk-2026/','Anniken Vestby / Tromsø Sjakklubb, 2024'],
  '13300857':["ManuelPetrosyan23.jpg", "Stefan64", 2023, "3.0"],
  '13310828':["MariamMkrtchyan23a.jpg", "Stefan64", 2023, "3.0"],
  '13712802':["https://ratings.fide.com/profile/13712802", "FIDE"],
@@ -447,7 +452,7 @@ const portraits={
  '4000510':['ElviraBerend.jpg','Stefan64',2010,'3.0']
 }
 function playerImage(x){
- if(portraits[x.id])return `<img class="player-image" src="photos/${x.id}.${["26363542", "3226646", "13712802", "14187086", "2047640", "2093596", "44507356", "45075204", "623539", "8618020"].includes(x.id)?'png':'jpg'}" alt="${x.name}">`
+ if(portraits[x.id])return `<img class="player-image" src="photos/${x.id}.${["26363542", "3226646", "13712802", "14187086", "2047640", "2093596", "44507356", "45075204", "623539", "8618020", "8603820", "8608059", "8603642"].includes(x.id)?'png':'jpg'}" alt="${x.name}">`
  const initials=x.name.split(' ').map(part=>part[0]).slice(0,2).join('')
  return `<span class="player-image initials" aria-hidden="true">${initials}</span>`
 }
