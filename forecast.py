@@ -116,31 +116,38 @@ def encode(data, cross, offset, total, paths, branches):
     return players, known, ''.join(' '.join(map(str, line))+'\n' for line in lines)
 
 
+def rank_range(hist, runs):
+    """Best and worst observed ranks, with the same empirical 50th percentile."""
+    if sum(hist) != runs or not runs or hist[0] or hist[4] or min(hist) < 0:
+        raise ValueError('Invalid place histogram')
+    observed = [rank for rank, count in enumerate(hist) if count]
+    median = next(i for i, count in enumerate(accumulate(hist)) if 2*count >= runs)
+    # Both losing semifinalists occupy 3rd–4th, recorded in bin 3.
+    worst = observed[-1]
+    return [observed[0], median, 4 if worst == 3 else worst]
+
+
 def add_forecast(data, cross, offset, total, paths=1000, branches=10):
     ensure_binary()
-    runs = paths*branches
     players, known, payload = encode(data, cross, offset, total, paths, branches)
     env = dict(os.environ)
     env.setdefault('OMP_NUM_THREADS', '8')
     proc = subprocess.run([BINARY], input=payload, text=True, stdout=subprocess.PIPE,
                           check=True, env=env)
-    rows = [list(map(int, row.split())) for row in proc.stdout.splitlines()]
+    return apply_forecast(data, players, proc.stdout, paths, branches, known)
+
+
+def apply_forecast(data, players, output, paths, branches, known):
+    runs = paths*branches
+    rows = [list(map(int, row.split())) for row in output.splitlines()]
     size = len(players)
-    if len(rows) != 2*size:
+    if len(rows) != 2*size or any(len(row) != size+1 for row in rows[size:]):
         raise ValueError('Truncated forecast')
     # Each scenario awards two bronzes and skips 4th place.
     expected = [0, runs, runs, 2*runs, 0] + [runs]*(size-4)
     if [sum(col) for col in zip(*rows[size:])] != expected:
         raise ValueError('Inconsistent distribution of final ranks')
     for p, hist in zip(players, rows[size:]):
-        if len(hist)!=size+1 or sum(hist)!=runs or hist[0] or hist[4]:
-            raise ValueError('Invalid place histogram')
-        cdf = list(accumulate(hist))
-        low, median, high = [next(i for i, v in enumerate(cdf) if 100*v >= q*runs)
-                             for q in (5, 50, 95)]
-        # A discrete interval can contain more than the target 90%.
-        if 10*sum(hist[low:high+1]) < 9*runs:
-            raise ValueError('Insufficient interval coverage')
-        p['forecast'] = [low, median, 4 if high==3 else high]
-    data['simulation'] = dict(runs=runs, paths=paths, paired=known)
+        p['forecast'] = rank_range(hist, runs)
+    data['simulation'] = dict(runs=runs, paths=paths, paired=known, coverage=100)
     return rows[:size]

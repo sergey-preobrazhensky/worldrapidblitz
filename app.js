@@ -468,26 +468,15 @@ function photoCredits(players){
  const list=players.filter(p=>portraits[p.id]).map(p=>`<p>${p.name} · ${credit(p.id)}</p>`).join('')
  return `<section class="pad"><details><summary>${t('Авторы и источники фотографий','Photo credits')}</summary><p>${t('Миниатюры кадрированы для отображения.','Thumbnails cropped for display.')}</p>${list}</details></section>`
 }
-function forecastNote(d,total){
- if(!d.simulation)return ''
- const {runs,paths,paired}=d.simulation
- const number=x=>x.toLocaleString(t('ru-RU','en-GB'))
- const pairing=paired?t('Пары и цвета ближайшего тура взяты с Chess-Results.','Next-round pairings and colours come from Chess-Results.'):''
- const sample=d.n===total
-  ?t(`После швейцарского этапа мы смоделировали плей-офф ${number(runs)} раз.`,`We simulated the knockout ${number(runs)} times using the final Swiss results.`)
-  :t(`Модель рассчитала ${number(runs)} исходов турнира. Для каждого из ${number(paths)} сценариев перед последним туром мы ${runs/paths} раз разыграли этот тур и плей-офф.`,`We simulated ${number(runs)} outcomes by playing the last round and knockout ${runs/paths} times for each of ${number(paths)} scenarios leading into the final round.`)
- return `<details class="forecast-note">
-  <summary>${t('Как рассчитан 90%-й диапазон мест','How the 90% rank interval works')}</summary>
-  <p>${t('В указанный диапазон игрок попал как минимум в 90% симуляций. Границы — 5-й и 95-й процентили итогового места. Нажмите на заголовок столбца, чтобы отсортировать игроков по медиане.','The player finished in this range in at least 90% of simulations. The bounds are the 5th and 95th percentiles of final rank. Select the column header to sort by median rank.')}</p>
-  <p>${sample} ${t('Вероятности победы, ничьей и поражения зависят от блиц-рейтинга, результатов с учётом силы соперников и цвета фигур.','Win, draw and loss probabilities account for blitz ratings, performance against previous opponents and colour.')}</p>
-  ${d.n===total?'':`<p>${pairing} ${t('Остальные пары определяем по голландской системе ФИДЕ. Игроков, которым за пропуск ближайшего тура начислен ноль, считаем выбывшими.','We use the FIDE Dutch system for unpublished pairings. We assume players with a zero-point bye in the next round will not return.')}</p>`}
-  <p>${t('При равенстве очков учитываем дополнительные показатели. Четверо лучших выходят в плей-офф. Проигравшие в полуфиналах делят 3–4-е места. При счёте 2:2 шансы в армагеддоне оцениваем по силе игроков без учёта ставок времени.','After Swiss tiebreaks the top four play semifinals and a final. Losing semifinalists share 3rd–4th place. At 2–2, Armageddon odds depend on player strength, without time bids.')}</p>
- </details>`
+function forecastNote(d){
+ if(d.simulation?.coverage!==100)return ''
+ const runs=d.simulation.runs.toLocaleString(t('ru-RU','en-GB'))
+ return `<p class="forecast-note">${t(`Диапазон по всем ${runs} симуляциям.`,`The rank range covers all ${runs} simulations.`)}</p>`
 }
 function forecastCell(x){
  const [low,median,high]=x.forecast
- const title=t('Медиана','Median')+' · '+(median===3?'3–4':median)
- return `<td class="forecast"><span title="${title}">${low===high?low:low+'–'+high}</span></td>`
+ return `<td class="forecast"><span>${low===high?low:low+'–'+high}</span>
+ <div class="forecast-median">${t('Медиана','Median')} <b>${median===3?'3–4':median}</b></div></td>`
 }
 function show(){
  updateLanguage()
@@ -538,7 +527,7 @@ function show(){
  }
  content=`<div><section><div class="pad"><div class="line"><h2 class="illustrated">${illustration('standings')}${t('Турнирная таблица','Standings')}</h2><span class="muted">${p.length}${t(' игроков',' players')}</span></div>
  <p>${finished?t(`По итогам турнира призы за ${prizes.length} мест делят ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`Based on the final standings, ${p.filter(x=>x.cash).length} players share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`):t(`Если бы турнир завершился сейчас, призы за ${prizes.length} мест разделили бы ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`If the tournament ended now, ${p.filter(x=>x.cash).length} players would share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`)}</p>
- ${forecastNote(d,total)}
+ ${forecastNote(d)}
  <div class="line controls"><div><button class="on">${t('Топ-4','Top 4')}</button> <button>${t('Призовая зона','Prize places')}</button> <button>${t('Все игроки','All players')}</button></div><input type="search" placeholder="${t(`Найти игрока`,`Find a player`)}" aria-label="${t(`Поиск игрока`,`Search players`)}"></div></div>
  <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th>${d.simulation?`<th class="forecast" title="${t('Сортировать по медиане','Sort by median rank')}">${t('Прогноз места','Projected rank')}</th>`:''}<th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${d.tree?`<section class="pad explorer"><h2 class="illustrated">${illustration('openings')}${t('Дерево дебютов','Opening explorer')}</h2><div class="tree-note">${t('Первые четыре хода. Чем толще стрелка, тем чаще играли этот ход в выбранной линии. Результаты показаны по итогам партий.','First four moves. Thicker arrows indicate more frequent moves in this line. Results show final game outcomes.')}</div><div class="explorer-body" tabindex="0"></div></section>`:''}${openingStats(d)}</div>
  <aside><div class="record-grid">

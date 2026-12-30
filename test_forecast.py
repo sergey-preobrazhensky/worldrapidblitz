@@ -1,7 +1,7 @@
 """Small offline checks after running ./build-forecast.sh."""
 import unittest
 
-from forecast import add_forecast, encode
+from forecast import add_forecast, encode, rank_range
 
 
 def field():
@@ -19,6 +19,14 @@ def field():
 
 
 class ForecastTest(unittest.TestCase):
+    def test_range_keeps_even_one_in_ten_thousand(self):
+        hist = [0, 0, 1, 0, 0, 9998, 0, 1, 0]
+        self.assertEqual(rank_range(hist, 10000), [2, 5, 7])
+
+    def test_single_place_and_shared_bronze(self):
+        self.assertEqual(rank_range([0, 0, 0, 0, 0, 10], 10), [5, 5, 5])
+        self.assertEqual(rank_range([0, 0, 0, 10, 0, 0], 10), [3, 3, 4])
+
     def test_knockout(self):
         d, cross = field()
         add_forecast(d, cross, 0, 3, paths=50, branches=10)
@@ -34,6 +42,7 @@ class ForecastTest(unittest.TestCase):
         add_forecast(d, cross, 0, 5, paths=8, branches=5)
         self.assertTrue(d['simulation']['paired'])
         self.assertEqual(d['simulation']['runs'], 40)
+        self.assertEqual(d['simulation']['coverage'], 100)
         for p in d['players'][:4]:
             self.assertLessEqual(p['forecast'][2], 4)
         again, _ = field()
