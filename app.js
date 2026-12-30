@@ -273,7 +273,7 @@ function bindPlayerGames(d){
    return `<div class="personal-row"><b>${round}</b><strong>${opponent.name} <span class="opp-rating">(${opponent.elo})</span></strong><span>${white?t('Белые','White'):t('Чёрные','Black')}</span><span>${game?.opening||'—'}</span><span>${results[match[3]]}</span><span class="game-change">${eloChange(player.changes[i])}</span>${game?`<a href="${game.url}" target="_blank" rel="noopener">Lichess ↗</a>`:'<span>—</span>'}</div>`
   }).join('')
   const count=r=>player.rounds.filter(v=>v.match(/[wb][10½]$/)&&v.endsWith(r)).length
-  tr.insertAdjacentHTML('afterend',`<tr class="personal"><td colspan="8"><div class="line"><b>${t('Победы','Wins')} — ${count('1')} · ${t('Ничьи','Draws')} — ${count('½')} · ${t('Поражения','Losses')} — ${count('0')}</b><a href="${player.card}" target="_blank" rel="noopener">${t('Карточка на Chess-Results','Player details on Chess-Results')} ↗</a></div>
+  tr.insertAdjacentHTML('afterend',`<tr class="personal"><td colspan="${d.simulation?9:8}"><div class="line"><b>${t('Победы','Wins')} — ${count('1')} · ${t('Ничьи','Draws')} — ${count('½')} · ${t('Поражения','Losses')} — ${count('0')}</b><a href="${player.card}" target="_blank" rel="noopener">${t('Карточка на Chess-Results','Player details on Chess-Results')} ↗</a></div>
   <div class="line rating-summary"><span>${t('Стартовый рейтинг','Starting rating')} <b>${player.elo}</b></span><span>${t('Изменение Elo за турнир','Tournament Elo change')} ${eloChange(player.delta)}</span></div>
   <div class="personal-row personal-head"><span>№</span><span>${t('Соперник (Elo)','Opponent (Elo)')}</span><span>${t('Цвет','Color')}</span><span>${t('Дебют','Opening')}</span><span>${t('Результат','Result')}</span><span>Δ Elo</span><span>${t('Партия','Game')}</span></div>${rows}</td></tr>`)
   button.setAttribute('aria-expanded','true')
@@ -468,6 +468,27 @@ function photoCredits(players){
  const list=players.filter(p=>portraits[p.id]).map(p=>`<p>${p.name} · ${credit(p.id)}</p>`).join('')
  return `<section class="pad"><details><summary>${t('Авторы и источники фотографий','Photo credits')}</summary><p>${t('Миниатюры кадрированы для отображения.','Thumbnails cropped for display.')}</p>${list}</details></section>`
 }
+function forecastNote(d,total){
+ if(!d.simulation)return ''
+ const {runs,paths,paired}=d.simulation
+ const number=x=>x.toLocaleString(t('ru-RU','en-GB'))
+ const pairing=paired?t('Пары и цвета ближайшего тура взяты с Chess-Results.','Next-round pairings and colours come from Chess-Results.'):''
+ const sample=d.n===total
+  ?t(`После швейцарского этапа мы смоделировали плей-офф ${number(runs)} раз.`,`We simulated the knockout ${number(runs)} times using the final Swiss results.`)
+  :t(`Модель рассчитала ${number(runs)} исходов турнира. Для каждого из ${number(paths)} сценариев перед последним туром мы ${runs/paths} раз разыграли этот тур и плей-офф.`,`We simulated ${number(runs)} outcomes by playing the last round and knockout ${runs/paths} times for each of ${number(paths)} scenarios leading into the final round.`)
+ return `<details class="forecast-note">
+  <summary>${t('Как рассчитан 90%-й диапазон мест','How the 90% rank interval works')}</summary>
+  <p>${t('В указанный диапазон игрок попал как минимум в 90% симуляций. Границы — 5-й и 95-й процентили итогового места. Нажмите на заголовок столбца, чтобы отсортировать игроков по медиане.','The player finished in this range in at least 90% of simulations. The bounds are the 5th and 95th percentiles of final rank. Select the column header to sort by median rank.')}</p>
+  <p>${sample} ${t('Вероятности победы, ничьей и поражения зависят от блиц-рейтинга, результатов с учётом силы соперников и цвета фигур.','Win, draw and loss probabilities account for blitz ratings, performance against previous opponents and colour.')}</p>
+  ${d.n===total?'':`<p>${pairing} ${t('Остальные пары определяем по голландской системе ФИДЕ. Игроков, которым за пропуск ближайшего тура начислен ноль, считаем выбывшими.','We use the FIDE Dutch system for unpublished pairings. We assume players with a zero-point bye in the next round will not return.')}</p>`}
+  <p>${t('При равенстве очков учитываем дополнительные показатели. Четверо лучших выходят в плей-офф. Проигравшие в полуфиналах делят 3–4-е места. При счёте 2:2 шансы в армагеддоне оцениваем по силе игроков без учёта ставок времени.','After Swiss tiebreaks the top four play semifinals and a final. Losing semifinalists share 3rd–4th place. At 2–2, Armageddon odds depend on player strength, without time bids.')}</p>
+ </details>`
+}
+function forecastCell(x){
+ const [low,median,high]=x.forecast
+ const title=t('Медиана','Median')+' · '+(median===3?'3–4':median)
+ return `<td class="forecast"><span title="${title}">${low===high?low:low+'–'+high}</span></td>`
+}
 function show(){
  updateLanguage()
  const i=Math.max(0,keys.indexOf(location.hash.slice(1))),w=i%2,b=i>1,d=rapid[i],total=[13,11,19,15][i]
@@ -483,6 +504,7 @@ function show(){
  const p=d.players
  p.forEach((x,j)=>{
  x.rank=j+1
+ if(d.simulation)x.median=x.forecast[1]
  const group=p.filter(y=>y.pts===x.pts),start=p.indexOf(group[0])
  x.cash=prizes.slice(start,start+group.length).reduce((a,b)=>a+b,0)/group.length
  })
@@ -516,8 +538,9 @@ function show(){
  }
  content=`<div><section><div class="pad"><div class="line"><h2 class="illustrated">${illustration('standings')}${t('Турнирная таблица','Standings')}</h2><span class="muted">${p.length}${t(' игроков',' players')}</span></div>
  <p>${finished?t(`По итогам турнира призы за ${prizes.length} мест делят ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`Based on the final standings, ${p.filter(x=>x.cash).length} players share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`):t(`Если бы турнир завершился сейчас, призы за ${prizes.length} мест разделили бы ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`If the tournament ended now, ${p.filter(x=>x.cash).length} players would share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`)}</p>
+ ${forecastNote(d,total)}
  <div class="line controls"><div><button class="on">${t('Топ-4','Top 4')}</button> <button>${t('Призовая зона','Prize places')}</button> <button>${t('Все игроки','All players')}</button></div><input type="search" placeholder="${t(`Найти игрока`,`Find a player`)}" aria-label="${t(`Поиск игрока`,`Search players`)}"></div></div>
- <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th><th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${d.tree?`<section class="pad explorer"><h2 class="illustrated">${illustration('openings')}${t('Дерево дебютов','Opening explorer')}</h2><div class="tree-note">${t('Первые четыре хода. Чем толще стрелка, тем чаще играли этот ход в выбранной линии. Результаты показаны по итогам партий.','First four moves. Thicker arrows indicate more frequent moves in this line. Results show final game outcomes.')}</div><div class="explorer-body" tabindex="0"></div></section>`:''}${openingStats(d)}</div>
+ <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th>${d.simulation?`<th class="forecast" title="${t('Сортировать по медиане','Sort by median rank')}">${t('Прогноз места','Projected rank')}</th>`:''}<th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${d.tree?`<section class="pad explorer"><h2 class="illustrated">${illustration('openings')}${t('Дерево дебютов','Opening explorer')}</h2><div class="tree-note">${t('Первые четыре хода. Чем толще стрелка, тем чаще играли этот ход в выбранной линии. Результаты показаны по итогам партий.','First four moves. Thicker arrows indicate more frequent moves in this line. Results show final game outcomes.')}</div><div class="explorer-body" tabindex="0"></div></section>`:''}${openingStats(d)}</div>
  <aside><div class="record-grid">
  ${stat(t('Максимальный прирост рейтинга','Largest rating gain'),'delta',Math.max)}
  ${streakCard(d)}
@@ -543,7 +566,7 @@ function show(){
  bindPlayerGames(d)
  let mode=0
  const input=document.querySelector('.controls input'),buttons=document.querySelectorAll('.controls button')
- const columns=['rank','name','fed','age','elo','delta','pts','cash']
+ const columns=['rank','name',...(d.simulation?['median']:[]),'fed','age','elo','delta','pts','cash']
  const headers=document.querySelectorAll('.standings th')
  let field='rank',direction=1
  function compare(a,b){
@@ -559,7 +582,7 @@ function show(){
   th.replaceChildren(button)
   button.onclick=()=>{
    const next=columns[i]
-   direction=field===next?-direction:(i<3?1:-1)
+   direction=field===next?-direction:(['rank','name','median','fed'].includes(next)?1:-1)
    field=next
    render()
   }
@@ -569,7 +592,7 @@ function show(){
  headers.forEach((th,i)=>th.setAttribute('aria-sort',columns[i]===field?(direction===1?'ascending':'descending'):'none'))
  buttons.forEach((el,j)=>el.classList.toggle('on',j===(input.value.trim()?2:mode)))
  const q=input.value.trim().toLowerCase()
- document.querySelector('tbody').innerHTML=d.players.filter(x=>(q||mode===2||(mode===1?x.cash:x.rank<=4))&&(x.name+' '+x.fed).toLowerCase().includes(q)).sort(compare).map(x=>`<tr><td><span class="rank" data-rank="${x.rank}">${x.rank}</span></td><td><button class="player-toggle" data-rank="${x.rank}" aria-expanded="false">${x.rank<=4?playerImage(x):''}${x.name}</button><small>${x.title}</small></td><td>${x.fed}</td><td class="elo" style="white-space:nowrap">${age(x.year)}</td><td class="elo">${x.elo}</td><td>${eloChange(x.delta)}</td><td><strong>${x.pts.toLocaleString(t('ru-RU','en-GB'))}</strong></td><td>${x.cash?money(x.cash):'—'}</td></tr>`).join('')||`<tr><td colspan="8">${t('Игрок не найден','No matching player')}</td></tr>`
+ document.querySelector('tbody').innerHTML=d.players.filter(x=>(q||mode===2||(mode===1?x.cash:x.rank<=4))&&(x.name+' '+x.fed).toLowerCase().includes(q)).sort(compare).map(x=>`<tr><td><span class="rank" data-rank="${x.rank}">${x.rank}</span></td><td><button class="player-toggle" data-rank="${x.rank}" aria-expanded="false">${x.rank<=4?playerImage(x):''}${x.name}</button><small>${x.title}</small></td>${d.simulation?forecastCell(x):''}<td>${x.fed}</td><td class="elo" style="white-space:nowrap">${age(x.year)}</td><td class="elo">${x.elo}</td><td>${eloChange(x.delta)}</td><td><strong>${x.pts.toLocaleString(t('ru-RU','en-GB'))}</strong></td><td>${x.cash?money(x.cash):'—'}</td></tr>`).join('')||`<tr><td colspan="${columns.length}">${t('Игрок не найден','No matching player')}</td></tr>`
  if(expanded.size)document.querySelectorAll('.player-toggle').forEach(b=>{if(expanded.has(b.dataset.rank))b.click()})
  }
  buttons.forEach((el,j)=>el.onclick=()=>{mode=j;input.value="";render()})

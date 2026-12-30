@@ -1,4 +1,5 @@
 from opening_tree import opening_tree
+from forecast import add_forecast
 import bisect,html,json,re,subprocess,zipfile,sys
 from pathlib import Path
 cache=Path('/tmp/wrbc26')
@@ -199,7 +200,10 @@ def tournament(i,blitz=False):
   assert len(actual)==records[0] and all(sum(c[j] for c in counts)>=len(ps)*.4 for j in range(n))
   assert len(expected-actual)<=max(2,len(expected)*.01) and not actual-expected
  streaks=winning_streaks(ps,cross,5+i,n,links)
- return dict(tree=tree,openings=openings,streaks=streaks,counts=counts,evaluated=evaluated,players=ps,n=n,url=url+'?lan=1&art=1',date=re.search('Last update ([^,]+)',s)[1],games=records)
+ result=dict(tree=tree,openings=openings,streaks=streaks,counts=counts,evaluated=evaluated,players=ps,n=n,url=url+'?lan=1&art=1',date=re.search('Last update ([^,]+)',s)[1],games=records)
+ if blitz:
+  add_forecast(result,cross,5+i,19 if i else 15)
+ return result
 path=Path('data.js')
 if '--blitz' in sys.argv:
  data=json.loads(path.read_text().removeprefix('const rapid='))
