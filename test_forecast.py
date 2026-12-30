@@ -34,8 +34,8 @@ class ForecastTest(unittest.TestCase):
             lo, median, hi = p['forecast']
             self.assertEqual((lo, hi), (1, 4))
             self.assertIn(median, (1, 2, 3))
-        for p in d['players'][4:]:
-            self.assertGreaterEqual(p['forecast'][0], 5)
+        for rank, p in enumerate(d['players'][4:], 5):
+            self.assertEqual(p['forecast'], [rank]*3)
 
     def test_published_and_computed_pairings(self):
         d, cross = field()

@@ -113,6 +113,8 @@ def encode(data, cross, offset, total, paths, branches):
     for i, p in enumerate(players):
         lines.append([p['elo'], power[i], pairs[i]])
         lines.extend(history[i])
+    if n == total:
+        lines.append(ids)  # official Swiss standings, in starting-number IDs
     return players, known, ''.join(' '.join(map(str, line))+'\n' for line in lines)
 
 

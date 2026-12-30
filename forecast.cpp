@@ -17,6 +17,7 @@ using Pair = swisssystems::Pairing;
 struct Field {
     Tournament start;
     vector<Pair> published;
+    vector<int> finalSwissOrder;
     vector<int> absent;
     vector<double> strength;
     double slope, white, draw;
@@ -45,6 +46,10 @@ struct Field {
             }
             if(next==-1) absent.push_back(i);
             else if(next>=0) published.emplace_back(i,next);
+        }
+        if(n==total){
+            finalSwissOrder.resize(count);
+            for(int &id:finalSwissOrder)cin>>id;
         }
         if(!cin) throw runtime_error("Incomplete input");
     }
@@ -168,7 +173,9 @@ struct Simulation {
             }
             if(finalRound)return;
         }
-        for(int j=0;j<f.branches;j++)finish(t,hist);
+        // Once the Swiss is over, retain the official order including all
+        // tiebreaks and lots. Only the knockout can still change places.
+        for(int j=0;j<f.branches;j++)knockout(f.finalSwissOrder,hist);
     }
     void finish(const Tournament &t,vector<vector<int>> &hist){
         auto k=keys(t);
@@ -180,6 +187,9 @@ struct Simulation {
             while(j!=order.end() && k[*j]==k[*i])++j;
             direct(t,i,j);i=j;
         }
+        knockout(order,hist);
+    }
+    void knockout(const vector<int> &order,vector<vector<int>> &hist){
         int a=match(order[0],order[3]),b=match(order[1],order[2]);
         int winner=match(a,b);
         vector<int> ranks(f.count);
