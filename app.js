@@ -259,7 +259,7 @@ function bindPlayerGames(d){
    button.setAttribute('aria-expanded','false')
    return
   }
-  const player=d.players[Number(button.dataset.rank)-1]
+  const player=d.players.find(x=>x.id===button.dataset.id)
   if(event.isTrusted)trackAction('player/'+player.id,player.name)
   const results={'1':t('Победа','Win'),'0':t('Поражение','Loss'),'½':t('Ничья','Draw'),'+':t('Тех. победа','Forfeit win'),'-':t('Тех. поражение','Forfeit loss')}
   const rows=player.rounds.map((entry,i)=>{
@@ -272,10 +272,19 @@ function bindPlayerGames(d){
    const game=games.get([round,...ids].join('/'))
    return `<div class="personal-row"><b>${round}</b><strong>${opponent.name} <span class="opp-rating">(${opponent.elo})</span></strong><span>${white?t('Белые','White'):t('Чёрные','Black')}</span><span>${game?.opening||'—'}</span><span>${results[match[3]]}</span><span class="game-change">${eloChange(player.changes[i])}</span>${game?`<a href="${game.url}" target="_blank" rel="noopener">Lichess ↗</a>`:'<span>—</span>'}</div>`
   }).join('')
+  const playoff=(d.knockout||[]).map((m,k)=>{
+   if(player.id!==m.winner&&player.id!==m.loser)return ''
+   const opponent=d.players.find(x=>x.id===(player.id===m.winner?m.loser:m.winner))
+   return `<h3>${k===2?t('Финал','Final'):t('Полуфинал','Semifinal')}</h3>`+m.games.map((g,j)=>{
+    const white=player.id===g.white
+    const score=white?g.score:1-g.score
+    return `<div class="personal-row"><b>${j+1}</b><strong>${opponent.name} <span class="opp-rating">(${opponent.elo})</span></strong><span>${white?t('Белые','White'):t('Чёрные','Black')}</span><span>${g.opening}</span><span>${results[score===0.5?'½':score]}</span><span>—</span><a href="${g.url}" target="_blank" rel="noopener">Lichess ↗</a></div>`
+   }).join('')
+  }).join('')
   const count=r=>player.rounds.filter(v=>v.match(/[wb][10½]$/)&&v.endsWith(r)).length
-  tr.insertAdjacentHTML('afterend',`<tr class="personal"><td colspan="${d.simulation?9:8}"><div class="line"><b>${t('Победы','Wins')} — ${count('1')} · ${t('Ничьи','Draws')} — ${count('½')} · ${t('Поражения','Losses')} — ${count('0')}</b><a href="${player.card}" target="_blank" rel="noopener">${t('Карточка на Chess-Results','Player details on Chess-Results')} ↗</a></div>
-  <div class="line rating-summary"><span>${t('Стартовый рейтинг','Starting rating')} <b>${player.elo}</b></span><span>${t('Изменение Elo за турнир','Tournament Elo change')} ${eloChange(player.delta)}</span></div>
-  <div class="personal-row personal-head"><span>№</span><span>${t('Соперник (Elo)','Opponent (Elo)')}</span><span>${t('Цвет','Color')}</span><span>${t('Дебют','Opening')}</span><span>${t('Результат','Result')}</span><span>Δ Elo</span><span>${t('Партия','Game')}</span></div>${rows}</td></tr>`)
+  tr.insertAdjacentHTML('afterend',`<tr class="personal"><td colspan="8"><div class="line"><b>${playoff?t('Швейцарский этап · ','Swiss stage · '):''}${t('Победы','Wins')} — ${count('1')} · ${t('Ничьи','Draws')} — ${count('½')} · ${t('Поражения','Losses')} — ${count('0')}</b><a href="${player.card}" target="_blank" rel="noopener">${t('Карточка на Chess-Results','Player details on Chess-Results')} ↗</a></div>
+  <div class="line rating-summary"><span>${t('Стартовый рейтинг','Starting rating')} <b>${player.elo}</b></span><span>${d.knockout?t('Δ Elo за швейцарский этап','Swiss stage Δ Elo'):t('Изменение Elo за турнир','Tournament Elo change')} ${eloChange(player.delta)}</span></div>
+  <div class="personal-row personal-head"><span>№</span><span>${t('Соперник (Elo)','Opponent (Elo)')}</span><span>${t('Цвет','Color')}</span><span>${t('Дебют','Opening')}</span><span>${t('Результат','Result')}</span><span>Δ Elo</span><span>${t('Партия','Game')}</span></div>${rows}${playoff}</td></tr>`)
   button.setAttribute('aria-expanded','true')
  }
 }
@@ -473,20 +482,18 @@ function photoCredits(players){
  const list=players.filter(p=>portraits[p.id]).map(p=>`<p>${p.name} · ${credit(p.id)}</p>`).join('')
  return `<section class="pad"><details><summary>${t('Авторы и источники фотографий','Photo credits')}</summary><p>${t('Миниатюры кадрированы для отображения.','Thumbnails cropped for display.')}</p>${list}</details></section>`
 }
-function forecastNote(d){
- if(d.simulation?.coverage!==100)return ''
- const runs=d.simulation.runs.toLocaleString(t('ru-RU','en-GB'))
- return `<p class="forecast-note">${t(`Диапазон по всем ${runs} симуляциям.`,`The rank range covers all ${runs} simulations.`)}</p>`
-}
-function forecastCell(x){
- const [low,median,high]=x.forecast
- return `<td class="forecast"><span>${low===high?low:low+'–'+high}</span>
- <div class="forecast-median">${t('Медиана','Median')} <b>${median===3?'3–4':median}</b></div></td>`
+function knockoutSummary(d){
+ if(!d.knockout)return ''
+ const names=new Map(d.players.map(p=>[p.id,p.name]))
+ return '<div class="knockout">'+d.knockout.slice().reverse().map((m,i)=>{
+  const score=m.score.map(v=>String(v).replace('.5','½').replace('0½','½')).join('–')
+  return `<a target="_blank" rel="noopener" href="${m.games[0].url}"><b>${i?t('Полуфинал','Semifinal'):t('Финал','Final')}</b><span>${names.get(m.winner)} — ${names.get(m.loser)}</span><strong>${score} ↗</strong></a>`
+ }).join('')+'</div>'
 }
 function show(){
  updateLanguage()
  const i=Math.max(0,keys.indexOf(location.hash.slice(1))),w=i%2,b=i>1,d=rapid[i],total=[13,11,19,15][i]
- const swissComplete=b&&d?.n===total
+ const final=d?.knockout?.at(-1)
  const prizes=(w?[40,...(b?[25,15,15,12,9.5,7.5,5.5,4.25,4.25]:[27,19,14,11,8,6,5,4,4]),...[3,2,1.4,1].flatMap(v=>repeat(5,v))]:[70,50,...(b?[28,28,24,21,18,15,12]:[36,28,23,19,16,13,11]),10,...repeat(7,5),...repeat(8,3),...repeat(10,1.5)]).map(x=>x*1000)
  const fund=prizes.reduce((a,b)=>a+b)
  const url=!d?'https://chess-results.com/tnr'+(w?1562612:1562609)+'.aspx?lan=1':d.url
@@ -499,12 +506,12 @@ function show(){
  const p=d.players
  p.forEach((x,j)=>{
  x.rank=j+1
- if(d.simulation)x.median=x.forecast[1]
- if(swissComplete&&x.rank<=4){
-  x.cash=prizes[3] // minimum for each semifinalist, pending the knockout
+ if(final&&j<4){
+  x.rank=x.id===final.winner?1:x.id===final.loser?2:3
+  x.cash=prizes[x.rank-1]
   return
  }
- const group=p.filter((y,k)=>y.pts===x.pts&&(!swissComplete||k>=4)),start=p.indexOf(group[0])
+ const group=p.filter((y,k)=>y.pts===x.pts&&(!final||k>=4)),start=p.indexOf(group[0])
  x.cash=prizes.slice(start,start+group.length).reduce((a,b)=>a+b,0)/group.length
  })
  const record=(icon,label,value,body)=>`<section class="pad record"><div class="line"><h2 class="illustrated">${illustration(icon)}${label}</h2></div>${body}<div class="record-value">${value}</div></section>`
@@ -536,10 +543,10 @@ function show(){
   return record(['fast','long','upset','fast-mate'][j],label,value,links)
  }
  content=`<div><section><div class="pad"><div class="line"><h2 class="illustrated">${illustration('standings')}${t('Турнирная таблица','Standings')}</h2><span class="muted">${p.length}${t(' игроков',' players')}</span></div>
- <p>${swissComplete?t('Места с 5-го уже определены. Для полуфиналистов указан минимальный приз. Итоговая сумма зависит от плей-офф.','Places from 5th down are final. Semifinalists are shown with their minimum prize pending the knockout.'):finished?t(`По итогам турнира призы за ${prizes.length} мест делят ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`Based on the final standings, ${p.filter(x=>x.cash).length} players share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`):t(`Если бы турнир завершился сейчас, призы за ${prizes.length} мест разделили бы ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`If the tournament ended now, ${p.filter(x=>x.cash).length} players would share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`)}</p>
- ${forecastNote(d)}
+ <p>${final?t('Места и призы первой четвёрки определены в плей-офф. Очки, изменение рейтинга и статистика партий приведены за швейцарский этап.','The knockout decided the top four places and prizes. Points, rating changes and game statistics cover the Swiss stage.'):finished?t(`По итогам турнира призы за ${prizes.length} мест делят ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`Based on the final standings, ${p.filter(x=>x.cash).length} players share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`):t(`Если бы турнир завершился сейчас, призы за ${prizes.length} мест разделили бы ${p.filter(x=>x.cash).length} игроков. При равенстве очков суммы делятся поровну.`,`If the tournament ended now, ${p.filter(x=>x.cash).length} players would share the prizes for ${prizes.length} places. Players with equal scores split the prize money equally.`)}</p>
+ ${knockoutSummary(d)}
  <div class="line controls"><div><button class="on">${t('Топ-4','Top 4')}</button> <button>${t('Призовая зона','Prize places')}</button> <button>${t('Все игроки','All players')}</button></div><input type="search" placeholder="${t(`Найти игрока`,`Find a player`)}" aria-label="${t(`Поиск игрока`,`Search players`)}"></div></div>
- <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th>${d.simulation?`<th class="forecast" title="${t('Сортировать по медиане','Sort by median rank')}">${t('Прогноз места','Projected rank')}</th>`:''}<th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${d.tree?`<section class="pad explorer"><h2 class="illustrated">${illustration('openings')}${t('Дерево дебютов','Opening explorer')}</h2><div class="tree-note">${t('Первые четыре хода. Чем толще стрелка, тем чаще играли этот ход в выбранной линии. Результаты показаны по итогам партий.','First four moves. Thicker arrows indicate more frequent moves in this line. Results show final game outcomes.')}</div><div class="explorer-body" tabindex="0"></div></section>`:''}${openingStats(d)}</div>
+ <div class="standings"><table><thead><tr><th>${t('№','Rank')}</th><th>${t('Игрок','Player')}</th><th>${t('Фед.','Fed.')}</th><th class="elo">${t('Возраст','Age')}</th><th class="elo">Elo</th><th>Δ Elo</th><th>${t('Очки','Pts')}</th><th>${t('Приз','Prize')}</th></tr></thead><tbody></tbody></table></div></section>${nextRound(d)}${d.tree?`<section class="pad explorer"><h2 class="illustrated">${illustration('openings')}${t('Дерево дебютов','Opening explorer')}</h2><div class="tree-note">${t('Первые четыре хода. Чем толще стрелка, тем чаще играли этот ход в выбранной линии. Результаты показаны по итогам партий.','First four moves. Thicker arrows indicate more frequent moves in this line. Results show final game outcomes.')}</div><div class="explorer-body" tabindex="0"></div></section>`:''}${openingStats(d)}</div>
  <aside><div class="record-grid">
  ${stat(t('Максимальный прирост рейтинга','Largest rating gain'),'delta',Math.max)}
  ${streakCard(d)}
@@ -552,9 +559,9 @@ function show(){
  ${w||b?'':endingSection(d)}
  ${photoCredits(p)}
  <section class="pad"><details><summary>${t('Скачать партии','Download games')} (PGN) · ${d.games[0]}</summary>${(b?(w?['rsPSCskS']:['6IfWO9Z4','at3BwiaH']):w?['ZgU5O7qM']:['wUgQa6Qd','TJVFnFcL']).map((id,j)=>`<p><a href="https://lichess.org/api/broadcast/${id}.pgn">${w?names[i]:names[i]+' · '+t('Часть ','Part ')+(j+1)} ↓</a></p>`).join('')}</details></section>
- <section class="pad"><details><summary>${t('Как считаем показатели','How the statistics work')}</summary><p>${t('Длину партии считаем в полуходах. Для побед над соперниками с более высоким Elo вычитаем стартовый рейтинг победителя из рейтинга соперника и выбираем наибольшую разницу.','Game length is measured in half-moves. For wins against higher-rated opponents, we subtract the winner’s starting Elo from the opponent’s starting Elo and show the largest difference.')}</p><p>${t('Порядок мест взят из Chess-Results. При дележе первого места чемпион определяется на тай-брейке. Размер приза округлён до центов.','Rankings follow Chess-Results. A playoff decides the champion if players tie for first. Prizes are rounded to the nearest cent.')}</p><p>${t('Прирост Elo рассчитан по сыгранным партиям, стартовым рейтингам и коэффициенту K. Год рождения и K взяты из списка FIDE и карточек турнира. Возраст указан на конец 2026 года.','Elo changes use the games played, initial ratings and K-factors. Birth years and K-factors come from FIDE and tournament profiles. Ages are as of the end of 2026.')}</p></details></section></aside>`
+ <section class="pad"><details><summary>${t('Как считаем показатели','How the statistics work')}</summary><p>${t('Длину партии считаем в полуходах. Для побед над соперниками с более высоким Elo вычитаем стартовый рейтинг победителя из рейтинга соперника и выбираем наибольшую разницу.','Game length is measured in half-moves. For wins against higher-rated opponents, we subtract the winner’s starting Elo from the opponent’s starting Elo and show the largest difference.')}</p><p>${final?t('Первые четыре места определены по матчам плей-офф на Lichess. С 5-го места используется таблица Chess-Results. Игроки с одинаковым числом очков за пределами первой четвёрки делят призы поровну.','The top four places are based on the knockout matches on Lichess. Places from fifth onward follow Chess-Results, with prizes split equally among players on the same score.'):t('Порядок мест взят из Chess-Results. При дележе первого места чемпион определяется на тай-брейке. Размер приза округлён до центов.','Rankings follow Chess-Results. A playoff decides the champion if players tie for first. Prizes are rounded to the nearest cent.')}</p><p>${t('Прирост Elo рассчитан по сыгранным партиям, стартовым рейтингам и коэффициенту K. Год рождения и K взяты из списка FIDE и карточек турнира. Возраст указан на конец 2026 года.','Elo changes use the games played, initial ratings and K-factors. Birth years and K-factors come from FIDE and tournament profiles. Ages are as of the end of 2026.')}</p></details></section></aside>`
  }
- document.querySelector('main').innerHTML=`<div class="summary"><span class="badge">${!d?t('Старт 29 декабря','Starts 29 December'):swissComplete?t('Швейцарский этап · '+total+' туров','Swiss stage · '+total+' rounds'):d.n===total?t('Итоги · '+total+' туров','Final · '+total+' rounds'):t('После '+d.n+' из '+total+' туров','After '+d.n+' of '+total+' rounds')}</span><strong>${b?total+t(' туров + плей-офф · 3 + 2',' Swiss rounds + knockout · 3 + 2'):'15 + 10'}</strong><strong>${t(`Призовой фонд ·`,`Prize fund ·`)} ${money(fund)}</strong><span class="muted">${!d?t('29–30 декабря 2026','29–30 December 2026'):'Chess-Results · '+d.date}</span></div><div class="metrics">${content}</div><footer>
+ document.querySelector('main').innerHTML=`<div class="summary"><span class="badge">${!d?t('Старт 29 декабря','Starts 29 December'):d.n===total?t('Итоги · '+total+' туров','Final · '+total+' rounds'):t('После '+d.n+' из '+total+' туров','After '+d.n+' of '+total+' rounds')}</span><strong>${b?total+t(' туров + плей-офф · 3 + 2',' Swiss rounds + knockout · 3 + 2'):'15 + 10'}</strong><strong>${t(`Призовой фонд ·`,`Prize fund ·`)} ${money(fund)}</strong><span class="muted">${!d?t('29–30 декабря 2026','29–30 December 2026'):'Chess-Results · '+d.date}</span></div><div class="metrics">${content}</div><footer>
  <p class="disclaimer">${t('Информация на сайте неофициальная. Аналитика основана на регламенте FIDE, турнирных таблицах Chess-Results и базе партий Lichess и может содержать неточности.','This site is unofficial. The analysis is based on FIDE regulations, Chess-Results standings and the Lichess game database. It may contain errors.')} <a href="https://worldrapidandblitz.fide.com/">${t('Официальный сайт чемпионата','Official championship website')} ↗</a></p>
  <a href="${url}">Chess-Results ↗</a><a href="https://handbook.fide.com/files/handbook/wrbc_regulations_2026_${w?'women':'open'}.pdf">${t(`Регламент FIDE`,`FIDE regulations`)} · § 4.4 ↗</a><a href="https://ratings.fide.com/download_lists.phtml">${t(`Рейтинги FIDE`,`FIDE ratings`)} ↗</a></footer>`
  bindMetricNavigation()
@@ -565,7 +572,7 @@ function show(){
  bindPlayerGames(d)
  let mode=0
  const input=document.querySelector('.controls input'),buttons=document.querySelectorAll('.controls button')
- const columns=['rank','name',...(d.simulation?['median']:[]),'fed','age','elo','delta','pts','cash']
+ const columns=['rank','name','fed','age','elo','delta','pts','cash']
  const headers=document.querySelectorAll('.standings th')
  let field='rank',direction=1
  function compare(a,b){
@@ -581,18 +588,18 @@ function show(){
   th.replaceChildren(button)
   button.onclick=()=>{
    const next=columns[i]
-   direction=field===next?-direction:(['rank','name','median','fed'].includes(next)?1:-1)
+   direction=field===next?-direction:(['rank','name','fed'].includes(next)?1:-1)
    field=next
    render()
   }
  })
  function render(){
- const expanded=new Set(Array.from(document.querySelectorAll('.player-toggle[aria-expanded="true"]'),b=>b.dataset.rank))
+ const expanded=new Set(Array.from(document.querySelectorAll('.player-toggle[aria-expanded="true"]'),b=>b.dataset.id))
  headers.forEach((th,i)=>th.setAttribute('aria-sort',columns[i]===field?(direction===1?'ascending':'descending'):'none'))
  buttons.forEach((el,j)=>el.classList.toggle('on',j===(input.value.trim()?2:mode)))
  const q=input.value.trim().toLowerCase()
- document.querySelector('tbody').innerHTML=d.players.filter(x=>(q||mode===2||(mode===1?x.cash:x.rank<=4))&&(x.name+' '+x.fed).toLowerCase().includes(q)).sort(compare).map(x=>`<tr><td><span class="rank" data-rank="${x.rank}">${x.rank}</span></td><td><button class="player-toggle" data-rank="${x.rank}" aria-expanded="false">${x.rank<=4?playerImage(x):''}${x.name}</button><small>${x.title}</small></td>${d.simulation?forecastCell(x):''}<td>${x.fed}</td><td class="elo" style="white-space:nowrap">${age(x.year)}</td><td class="elo">${x.elo}</td><td>${eloChange(x.delta)}</td><td><strong>${x.pts.toLocaleString(t('ru-RU','en-GB'))}</strong></td><td>${swissComplete&&x.rank<=4?'≥ ':''}${x.cash?money(x.cash):'—'}</td></tr>`).join('')||`<tr><td colspan="${columns.length}">${t('Игрок не найден','No matching player')}</td></tr>`
- if(expanded.size)document.querySelectorAll('.player-toggle').forEach(b=>{if(expanded.has(b.dataset.rank))b.click()})
+ document.querySelector('tbody').innerHTML=d.players.filter(x=>(q||mode===2||(mode===1?x.cash:x.rank<=4))&&(x.name+' '+x.fed).toLowerCase().includes(q)).sort(compare).map(x=>`<tr><td><span class="rank${final&&x.rank===3?' shared':''}" data-rank="${x.rank}">${final&&x.rank===3?'3–4':x.rank}</span></td><td><button class="player-toggle" data-id="${x.id}" aria-expanded="false">${x.rank<=4?playerImage(x):''}${x.name}</button><small>${x.title}</small></td><td>${x.fed}</td><td class="elo" style="white-space:nowrap">${age(x.year)}</td><td class="elo">${x.elo}</td><td>${eloChange(x.delta)}</td><td><strong>${x.pts.toLocaleString(t('ru-RU','en-GB'))}</strong></td><td>${x.cash?money(x.cash):'—'}</td></tr>`).join('')||`<tr><td colspan="${columns.length}">${t('Игрок не найден','No matching player')}</td></tr>`
+ if(expanded.size)document.querySelectorAll('.player-toggle').forEach(b=>{if(expanded.has(b.dataset.id))b.click()})
  }
  buttons.forEach((el,j)=>el.onclick=()=>{mode=j;input.value="";render()})
  input.oninput=()=>{render()}

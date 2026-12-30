@@ -1,5 +1,4 @@
 from opening_tree import opening_tree
-from forecast import add_forecast
 import bisect,html,json,re,subprocess,zipfile,sys
 from pathlib import Path
 cache=Path('/tmp/wrbc26')
@@ -149,6 +148,30 @@ def games(ids,n,byid,confirmed=None):
  upsets=[g for g in wins if g[6]==gap and gap>0]
  print('Missing ratings',sum(not g[7] or not g[8] for g in wins), fastest,upsets)
  return [opening_tree(openings,lines),openings,links,counts,evaluated,sum(map(len,openings.values())),fastest,longest,upsets,fastest_mates]
+def knockout(stream,players):
+ # Keep Swiss player indices intact: the cross table references them by number.
+ source=fetch(stream,'https://lichess.org/api/broadcast/'+stream+'.pgn')
+ matches={}
+ top={p['id'] for p in players[:4]}
+ for block in source.read_text().split('[Event ')[1:]:
+  tags=dict(re.findall(r'\[(\w+) "([^"]*)"\]',block))
+  if tags['Result']=='*':continue  # unused board after a clinched match
+  white,black=tags['WhiteFideId'],tags['BlackFideId']
+  pair=frozenset([white,black])
+  assert pair<=top
+  score={'1-0':1,'0-1':0,'1/2-1/2':0.5}[tags['Result']]
+  matches.setdefault(pair,[]).append(dict(white=white,black=black,score=score,
+    url=tags['GameURL'],opening=tags.get('Opening','—').split(':')[0]))
+ results=[]
+ for pair,games in matches.items():
+  totals={pid:sum(g['score'] if g['white']==pid else 1-g['score'] for g in games) for pid in pair}
+  winner,loser=sorted(pair,key=totals.get,reverse=True)
+  assert totals[winner]>=2.5 and totals[winner]>totals[loser]
+  results.append(dict(winner=winner,loser=loser,score=[totals[winner],totals[loser]],games=games))
+ assert len(results)==3 and {m['winner'] for m in results[:2]}==set(list(matches)[-1])
+ assert {m['loser'] for m in results}==top-{results[-1]['winner']}
+ return results
+
 def tournament(i,blitz=False):
  url=['https://s3.chess-results.com/tnr1562611.aspx','https://s2.chess-results.com/tnr1562607.aspx'][i]
  if blitz:url='https://chess-results.com/tnr'+('1562609' if i else '1562612')+'.aspx'
@@ -202,7 +225,7 @@ def tournament(i,blitz=False):
  streaks=winning_streaks(ps,cross,5+i,n,links)
  result=dict(tree=tree,openings=openings,streaks=streaks,counts=counts,evaluated=evaluated,players=ps,n=n,url=url+'?lan=1&art=1',date=re.search('Last update ([^,]+)',s)[1],games=records)
  if blitz:
-  add_forecast(result,cross,5+i,19 if i else 15)
+  result['knockout']=knockout('PVuyLaQd' if i else 'ohoeQnUv',ps)
  return result
 path=Path('data.js')
 if '--blitz' in sys.argv:
